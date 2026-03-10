@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Graph Theory Algorithms in Campus Navigation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0f1015;
+      --bg-card: #1c1d24;
+      --text-main: #f0f0f0;
+      --text-muted: #9ba1a6;
+      --accent-blue: #0ea5e9;
+      --accent-cyan: #22d3ee;
+      --glow-orange: #f97316;
+      --glow-yellow: #eab308;
+      --glow-green: #22c55e;
+      --glow-blue: #3b82f6;
+      --glow-pink: #ec4899;
+      --glow-red: #ef4444;
+      --glow-purple: #800080;
+      --glow-cyan: #00FFFF;
+      --sidebar-width: 260px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      overflow-x: hidden;
+    }
+
+    h1 { font-size: 3rem; font-weight: 800; margin-bottom: 1rem; line-height: 1.2; }
+    h2 { font-size: 2rem; font-weight: 600; margin-bottom: 2rem; color: var(--text-main); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; }
+    h3 { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; }
+    p { line-height: 1.6; color: var(--text-muted); }
+    .explanation { font-size: 1.1rem; margin-bottom: 1.5rem; max-width: 800px; }
+
+    .glow-text {
+      background: linear-gradient(135deg, #fff, var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 40px rgba(34,211,238,0.3);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      height: 100vh;
+      position: fixed;
+      left: 0; top: 0;
+      background-color: #14151a;
+      border-right: 1px solid rgba(255,255,255,0.05);
+      overflow-y: auto;
+      z-index: 100;
+      padding: 2rem 0;
+    }
+
+    .sidebar-header { padding: 0 2rem 2rem 2rem; }
+    .sidebar-header h2 {
+      font-size: 1.2rem; margin: 0; border: none;
+      background: linear-gradient(90deg, var(--glow-blue), var(--glow-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links { list-style: none; }
+    .nav-links li a {
+      display: block;
+      padding: 0.75rem 2rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+      border-left: 3px solid transparent;
+    }
+    .nav-links li a:hover { color: var(--text-main); background: rgba(255,255,255,0.03); }
+    .nav-links li a.active {
+      color: var(--accent-cyan);
+      border-left-color: var(--accent-cyan);
+      background: linear-gradient(90deg, rgba(34,211,238,0.1) 0%, transparent 100%);
+    }
+
+    /* Content */
+    .content { margin-left: var(--sidebar-width); width: calc(100% - var(--sidebar-width)); }
+    .section { min-height: 100vh; padding: 6rem 4rem; position: relative; }
+
+    /* Hero */
+    .hero-section {
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; padding-top: 0;
+    }
+    .hero-content {
+      position: relative; z-index: 2; max-width: 800px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .hero-logo {
+      max-width: 120px; margin-bottom: 2rem;
+      filter: drop-shadow(0 0 30px rgba(34,211,238,0.4));
+    }
+    /* SVG Tree Logo */
+    .hero-logo-svg {
+      width: 120px; height: 120px; margin-bottom: 2rem;
+      filter: drop-shadow(0 0 30px rgba(34,211,238,0.4));
+    }
+    .subtitle { font-size: 1.25rem; margin-bottom: 3rem; }
+
+    /* Buttons */
+    .btn { display: inline-block; padding: 1rem 2.5rem; border-radius: 50px; font-weight: 600; text-decoration: none; cursor: pointer; transition: all 0.3s ease; border: none; }
+    .primary-btn { background-color: var(--accent-blue); color: white; }
+    .pulse-glow { box-shadow: 0 0 20px rgba(14,165,233,0.5); }
+    .pulse-glow:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(14,165,233,0.8); }
+
+    .trigger-btn {
+      background: rgba(255,255,255,0.1);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: absolute;
+      bottom: 1rem; left: 50%; transform: translateX(-50%);
+      z-index: 10;
+    }
+    .trigger-btn:hover { background: rgba(255,255,255,0.15); }
+
+    .card, .demo-card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 2.5rem;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* Cards Grid */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; }
+    .app-card {
+      background: var(--bg-card);
+      padding: 2rem;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.05);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      position: relative; overflow: hidden;
+      font-size: 2rem;
+    }
+    .app-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-color: rgba(255,255,255,0.1); }
+    .app-card h3 { font-size: 1.25rem; margin-top: 1rem; margin-bottom: 0.5rem; }
+
+    /* Visualization */
+    .visualization-container {
+      width: 100%; height: 500px;
+      background: #15161c;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.05);
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* SVG Nodes & Edges */
+    .node { fill: #1a1b24; stroke: #fff; stroke-width: 2px; transition: all 0.3s ease; }
+    .node-text { fill: #ffffff !important; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 13px; pointer-events: none; }
+    .edge { stroke: rgba(255,255,255,0.3); stroke-width: 2px; transition: all 0.5s ease; }
+    .edge.active { stroke: #fff; stroke-width: 3px; }
+    .edge.highlight-green { stroke: var(--glow-green); filter: drop-shadow(0 0 8px var(--glow-green)); stroke-width: 3px; }
+    .edge.highlight-red { stroke: var(--glow-red); filter: drop-shadow(0 0 8px var(--glow-red)); stroke-width: 3px; }
+    .edge.highlight-blue { stroke: var(--glow-blue); filter: drop-shadow(0 0 8px var(--glow-blue)); stroke-width: 3px; }
+    .edge.faded { stroke: rgba(255,255,255,0.05); }
+    .weight-text { font-family: 'Inter', sans-serif; font-size: 11px; }
+
+    .node.glow-orange { fill: #1a1b24; stroke: var(--glow-orange); filter: drop-shadow(0 0 12px var(--glow-orange)); }
+    .node.glow-yellow { fill: #1a1b24; stroke: var(--glow-yellow); filter: drop-shadow(0 0 12px var(--glow-yellow)); }
+    .node.glow-green  { fill: #1a1b24; stroke: var(--glow-green);  filter: drop-shadow(0 0 12px var(--glow-green));  }
+    .node.glow-cyan   { fill: #1a1b24; stroke: var(--glow-cyan);   filter: drop-shadow(0 0 12px var(--glow-cyan));   }
+    .node.glow-purple { fill: #1a1b24; stroke: var(--glow-purple); filter: drop-shadow(0 0 12px var(--glow-purple)); }
+    .node.glow-blue   { fill: #1a1b24; stroke: var(--glow-blue);   filter: drop-shadow(0 0 12px var(--glow-blue));   }
+    .node.glow-pink   { fill: #1a1b24; stroke: var(--glow-pink);   filter: drop-shadow(0 0 12px var(--glow-pink));   }
+    .node.glow-red    { fill: #1a1b24; stroke: var(--glow-red);    filter: drop-shadow(0 0 12px var(--glow-red));    }
+
+    /* Controls & Tabs */
+    .controls { display: flex; gap: 1rem; margin-bottom: 1.5rem; align-items: center; flex-wrap: wrap; }
+    .tabs .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+    .tabs .tab-btn.active { color: var(--accent-cyan); border-bottom-color: var(--accent-cyan); }
+    .run-btn {
+      background: var(--glow-orange);
+      color: white; border: none;
+      padding: 0.5rem 1.25rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .run-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+
+    .stat-box {
+      background: rgba(255,255,255,0.05);
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 1.1rem;
+    }
+
+    /* Author */
+    .profile-card {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding: 4rem 2rem;
+      position: relative; overflow: hidden;
+      background: var(--bg-card);
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .profile-details { z-index: 2; max-width: 700px; }
+    .profile-details h3 { margin-bottom: 1rem; color: var(--accent-cyan); }
+    .profile-details p { margin-bottom: 0.5rem; }
+    .profile-details .bio { margin-top: 1rem; }
+
+    .ambient-graph-bg {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background-image: radial-gradient(circle at 50% 50%, rgba(34,211,238,0.05) 0%, transparent 50%);
+      z-index: 1;
+    }
+
+    .ref-list { padding-left: 1.5rem; margin-bottom: 4rem; }
+    .ref-list li { margin-bottom: 0.75rem; color: var(--text-muted); }
+    .ref-list a { color: var(--accent-cyan); text-decoration: none; }
+
+    .footer-note {
+      text-align: center; color: var(--text-muted); font-size: 0.9rem;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      padding-top: 2rem;
+    }
+
+    /* Info box inside viz */
+    .viz-info {
+      position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.5); border-radius: 8px;
+      padding: 0.4rem 1rem; font-size: 0.85rem; color: var(--text-muted);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar Navigation -->
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <h2>Graph Theory</h2>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#landing" class="active">Home</a></li>
+    <li><a href="#what-is-tree">1. What is a Tree</a></li>
+    <li><a href="#applications">2. Applications</a></li>
+    <li><a href="#spanning-tree">3. Spanning Tree</a></li>
+    <li><a href="#mst">4. Minimum Spanning Tree</a></li>
+    <li><a href="#kruskal">5. Kruskal's Algorithm</a></li>
+    <li><a href="#campus-network">6. Campus Network Demo</a></li>
+    <li><a href="#dijkstra">7. Dijkstra's Algorithm</a></li>
+    <li><a href="#treasure-hunt">8. Treasure Hunt Demo</a></li>
+    <li><a href="#author">9. Project Author</a></li>
+    <li><a href="#references">10. References</a></li>
+  </ul>
+</nav>
+
+<!-- Main Content -->
+<main class="content">
+
+  <!-- Landing -->
+  <section id="landing" class="section hero-section">
+    <div class="hero-content">
+      <!-- Inline SVG logo replacing external image -->
+      <svg class="hero-logo-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="60" cy="20" r="12" fill="#000" stroke="#22d3ee" stroke-width="2.5" filter="url(#gc)"/>
+        <circle cx="25" cy="65" r="12" fill="#000" stroke="#3b82f6" stroke-width="2.5" filter="url(#gb)"/>
+        <circle cx="95" cy="65" r="12" fill="#000" stroke="#ec4899" stroke-width="2.5" filter="url(#gp)"/>
+        <circle cx="40" cy="105" r="10" fill="#000" stroke="#22c55e" stroke-width="2.5" filter="url(#gg)"/>
+        <circle cx="80" cy="105" r="10" fill="#000" stroke="#f97316" stroke-width="2.5" filter="url(#go)"/>
+        <line x1="60" y1="32" x2="25" y2="53" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+        <line x1="60" y1="32" x2="95" y2="53" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+        <line x1="25" y1="77" x2="40" y2="95" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+        <line x1="25" y1="77" x2="80" y2="95" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+        <text x="60" y="25" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="10" font-family="Inter" font-weight="700">A</text>
+        <text x="25" y="70" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="10" font-family="Inter" font-weight="700">B</text>
+        <text x="95" y="70" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="10" font-family="Inter" font-weight="700">C</text>
+        <text x="40" y="110" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="9" font-family="Inter" font-weight="700">D</text>
+        <text x="80" y="110" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="9" font-family="Inter" font-weight="700">E</text>
+        <defs>
+          <filter id="gc"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="gb"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="gp"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="gg"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="go"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+      </svg>
+      <h1 class="glow-text">Graph Theory Algorithms in Campus Navigation</h1>
+      <p class="subtitle">Visualizing Trees, Minimum Spanning Trees, and Shortest Path Algorithms</p>
+      <a href="#what-is-tree" class="btn primary-btn pulse-glow">Start Exploring</a>
+    </div>
+    <div class="ambient-graph-bg"></div>
+  </section>
+
+  <!-- Section 1: What is a Tree -->
+  <section id="what-is-tree" class="section">
+    <h2>1. What is a Tree?</h2>
+    <div class="card">
+      <p class="explanation">In Graph Theory, a tree is defined as a connected graph that contains no cycles. This means there is exactly one simple path between any pair of vertices. Trees are one of the most fundamental structures in graph theory and are widely used in computer science and network design.<br><br>
+      A tree with <strong>n</strong> vertices always contains <strong>n − 1</strong> edges. If any additional edge is added, it will create a cycle and the graph will no longer be a tree.</p>
+      <div class="visualization-container" id="viz-tree"></div>
+    </div>
+  </section>
+
+  <!-- Section 2: Applications -->
+  <section id="applications" class="section">
+    <h2>2. Applications of Trees</h2>
+    <div class="cards-grid">
+      <div class="app-card">
+        📁
+        <h3>File Systems</h3>
+        <p>Hierarchical directory structures</p>
+      </div>
+      <div class="app-card">
+        ⚙️
+        <h3>Decision Trees in ML</h3>
+        <p>Classification and regression predictive models</p>
+      </div>
+      <div class="app-card">
+        🛜
+        <h3>Network Routing</h3>
+        <p>Spanning tree protocol to prevent bridge loops</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Spanning Tree -->
+  <section id="spanning-tree" class="section">
+    <h2>3. Spanning Tree</h2>
+    <div class="card">
+      <p class="explanation">A Spanning Tree of a graph is a subgraph that includes all the vertices of the original graph and forms a tree. It connects every vertex while avoiding cycles.<br><br>
+      A spanning tree always contains <strong>V − 1</strong> edges, where V is the number of vertices in the graph.</p>
+      <div class="visualization-container" id="viz-spanning">
+        <button class="trigger-btn" onclick="triggerSpanningTree()">▶ Animate Spanning Tree</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: MST -->
+  <section id="mst" class="section">
+    <h2>4. Minimum Spanning Tree (MST)</h2>
+    <div class="card">
+      <p class="explanation">A Minimum Spanning Tree (MST) is a spanning tree in which the sum of the edge weights is minimized.<br><br>
+      In weighted graphs, each edge has a cost (distance, time, or resource usage). The MST ensures that all vertices are connected while minimizing the total cost.</p>
+      <div class="visualization-container" id="viz-mst">
+        <button class="trigger-btn" onclick="triggerMST()">▶ Animate MST</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Kruskal's Algorithm -->
+  <section id="kruskal" class="section">
+    <h2>5. Kruskal's Algorithm</h2>
+    <div class="card">
+      <p class="explanation">Kruskal's Algorithm is a greedy algorithm used to construct a minimum spanning tree by selecting edges with the smallest weights first.<br><br>
+      <strong>Steps of the Algorithm:</strong><br>
+      1. Sort all edges in increasing order of weight.<br>
+      2. Select the smallest edge.<br>
+      3. Add the edge to the spanning tree if it does not create a cycle.<br>
+      4. Repeat until the spanning tree contains V − 1 edges.</p>
+      <br>
+      <p class="explanation"><b>CASE STUDY:</b>
+        A student named Arjun from CHRIST University has unfortunately misplaced his university ID card. Since the ID card is mandatory for entering the campus and accessing various university facilities, he cannot enter the university without it. Therefore, Arjun needs to follow the official procedure to obtain a new ID card. When he reaches the Main Gate (G), the security informs him that without an ID card entry is not allowed and he must apply for a duplicate ID. Following this instruction, Arjun first goes to the Administrative Office (AO) to report that his ID card has been lost. The administrative office staff informs him that a small fine must be paid for reissuing the ID card and asks him to visit the IT Office (IT) to complete the payment and verification. Arjun then goes to the IT office where he pays the required fine, and after verification the IT department provides him with a form for reissuing the ID card. However, the form requires approvals from several departments to confirm that he has no pending issues. First, Arjun must get the signature of his Class Teacher (C) confirming his identity and class details. After obtaining the class teacher's approval, he proceeds according to the university hierarchy and visits the Head of Department (H) to get the department verification. Once the HOD signs the form, Arjun then goes to the Library (L) to ensure that he has no pending books or dues, and the librarian signs the clearance on the form. Next, he visits the Academic Office (AC) where the academic department verifies his student records and signs the form. After collecting all the necessary approvals from the class teacher, HOD, library, and academic office, Arjun finally returns to the IT Office (IT) and submits the completed form. After verification of all signatures and confirmations, the IT department processes his request and issues a new ID card. This entire process can be represented using the concept of a Minimum Spanning Tree (MST) in graph theory, where each office such as Gate (G), Administrative Office (AO), IT Office (IT), Class (C), HOD (H), Library (L), and Academic Office (AC) is represented as a node, and the paths between them represent edges with distances as weights. The goal is to connect all these offices with the minimum total distance without creating cycles, ensuring that Arjun visits every required office efficiently. By applying Kruskal's Algorithm, which selects the smallest weighted edges step by step while avoiding cycles, the optimal set of paths is selected. The edges chosen are (AO, IT) = 2, (H, L) = 3, (AC, L) = 5, (IT, AC) = 5, (C, L) = 6, and (G, AO) = 12, resulting in the minimum total distance of 33 units. Therefore, the most efficient path for Arjun to complete the entire ID card reissue process while minimizing travel distance across the campus is G → AO → IT → AC → L → C → H, after which he submits the form back at the IT office and successfully receives his new university ID card.</p>
+    </div>
+  </section>
+
+  <!-- Section 6: Campus Network Kruskal Demo -->
+  <section id="campus-network" class="section">
+    <h2>6. Campus Network (Kruskal Demo)</h2>
+    <div class="demo-card">
+      <div class="controls">
+        <button class="run-btn pulse-glow" onclick="runCampusKruskal()">▶ Step Through Kruskal</button>
+        <div class="stat-box">Total Distance: <span id="kruskal-distance">0</span></div>
+      </div>
+      <div style="margin: 1.5rem 0; padding: 1.5rem; background: var(--bg-dark); border-radius: 8px;">
+        <h3 style="margin-bottom: 0.75rem; color: var(--text-main);">Node Legend</h3>
+        <ul class="ref-list" style="columns: 2; column-gap: 2rem; margin-bottom: 0;">
+          <li>G — Gate</li>
+          <li>IT — IT Office</li>
+          <li>AO — Admin Office</li>
+          <li>AC — Academic Office</li>
+          <li>H — HOD</li>
+          <li>C — Class</li>
+          <li>L — Library</li>
+        </ul>
+      </div>
+      <div class="visualization-container" id="viz-campus"></div>
+    </div>
+  </section>
+
+  <!-- Section 7: Dijkstra's Algorithm -->
+  <section id="dijkstra" class="section">
+    <h2>7. Dijkstra's Algorithm</h2>
+    <div class="card">
+      <p class="explanation">Dijkstra's Algorithm is an algorithm used to find the shortest path from a source vertex to all other vertices in a weighted graph with non-negative edge weights.<br><br>
+      <strong>Steps:</strong><br>
+      1. Assign distance 0 to the source vertex and infinity to all other vertices.<br>
+      2. Select the vertex with the smallest tentative distance.<br>
+      3. Update distances of its neighboring vertices.<br>
+      4. Repeat until all vertices have been processed.</p>
+      <br>
+      <p class="explanation"><b>CASE STUDY:</b>
+        This case study applies the concept of graph theory to model a treasure hunt conducted at CHRIST (Deemed to be University) Delhi NCR Campus. In this scenario, different locations within the campus are represented as nodes (vertices) of a graph, while the pathways connecting these locations represent the edges. The graph consists of nine nodes, each corresponding to a specific campus location: Rooftop (RF), Cafe Coffee Day (CCD), Domino's (DO), Library (L), Synergy Square (SS), Medical Center (M), Basketball Court (BC), and Main Turf (MT). Three team members — Anshika, Bhumika, and Arjun — are participating in the treasure hunt as part of the same team, but they are currently positioned at different locations across the campus. Anshika is at the Rooftop (RF), Bhumika is at the Basketball Court (BC), and Arjun is at Domino's (DO). The challenge is to determine which player can reach the Library in the shortest possible time. By applying Dijkstra's Algorithm, the shortest route from each player's location to the Library can be calculated. This helps the team decide which member should move toward the final location to collect the last hint and complete the treasure hunt in the most efficient way.</p>
+    </div>
+  </section>
+
+  <!-- Section 8: Treasure Hunt Demo -->
+  <section id="treasure-hunt" class="section">
+    <h2>8. Treasure Hunt Demo (Dijkstra)</h2>
+    <div class="demo-card">
+      <div class="controls tabs">
+        <button class="tab-btn active" onclick="playPath('anshika', event)">Anshika's Path</button>
+        <button class="tab-btn" onclick="playPath('bhumika', event)">Bhumika's Path</button>
+        <button class="tab-btn" onclick="playPath('arjun', event)">Arjun's Path</button>
+        <button class="run-btn pulse-glow" onclick="runDijkstra()">▶ Run Dijkstra</button>
+      </div>
+      <div style="margin: 1.5rem 0; padding: 1.5rem; background: var(--bg-dark); border-radius: 8px;">
+        <h3 style="margin-bottom: 0.75rem; color: var(--text-main);">Node Legend</h3>
+        <ul class="ref-list" style="columns: 2; column-gap: 2rem; margin-bottom: 0;">
+          <li>RF — Rooftop</li>
+          <li>CCD — Cafe Coffee Day</li>
+          <li>DO — Domino's</li>
+          <li>L — Library</li>
+          <li>SS — Synergy Square</li>
+          <li>M — Medical Center</li>
+          <li>BC — Basketball Court</li>
+          <li>MT — Main Turf</li>
+        </ul>
+      </div>
+      <div class="visualization-container" id="viz-treasure-hunt"></div>
+    </div>
+  </section>
+
+  <!-- Section 9: Author -->
+  <section id="author" class="section">
+    <h2>9. Project Author / Credits</h2>
+    <div class="profile-card">
+      <div class="ambient-graph-bg"></div>
+      <div class="profile-details">
+        <h3>Anshika Madan (24215009) · Arjun Tyagi (24215010) · Bhumika Aswani (24215016) · Kushagra Mishra (24215022)</h3>
+        <p><strong>Program:</strong> Bachelor of Computer Applications (BCA)</p>
+        <p><strong>Project Title:</strong> Graph Theory Algorithms in Campus Navigation</p>
+        <p><strong>Focus Areas:</strong> Graph Theory, Algorithm Visualization, Network Optimization</p>
+        <p class="bio">This project demonstrates the practical application of graph theory algorithms in solving navigation and network design problems. Using visual examples such as a campus treasure hunt and infrastructure planning, the project illustrates how algorithms like Dijkstra's Algorithm and Kruskal's Algorithm can be used to compute shortest paths and optimal network structures.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 10: References -->
+  <section id="references" class="section">
+    <h2>10. References</h2>
+    <ul class="ref-list">
+      <li>Introduction to Algorithms – Thomas H. Cormen et al.</li>
+      <li>Discrete Mathematics and Its Applications – Kenneth H. Rosen</li>
+      <li>Graph Theory with Applications – Bondy & Murty</li>
+      <li><a href="https://www.geeksforgeeks.org/maths/mathematics-graph-theory-basics-set-1/" target="_blank">GeeksforGeeks – Graph Theory Basics</a></li>
+    </ul>
+    <footer class="footer-note">
+      <p>Academic project on Graph Theory and algorithm visualization.</p>
+    </footer>
+  </section>
+
+</main>
+
+<script>
+// ─── Color map ────────────────────────────────────────────────────────────────
+const COLORS = {
+  'glow-green':  '#22c55e',
+  'glow-blue':   '#3b82f6',
+  'glow-pink':   '#ec4899',
+  'glow-yellow': '#eab308',
+  'glow-orange': '#f97316',
+  'glow-cyan':   '#00ffff',
+  'glow-red':    '#ef4444',
+  'glow-purple': '#a855f7',
+  'node':        '#9ba1a6',
+};
+
+// ─── Helpers — 100% inline styles, zero CSS class dependency ─────────────────
+const createNode = (cx, cy, label, colorClass) => {
+  const c = COLORS[colorClass] || '#9ba1a6';
+  return `
+  <circle cx="${cx}" cy="${cy}" r="22"
+    style="fill:#1a1b24;stroke:${c};stroke-width:2.5px;filter:drop-shadow(0 0 10px ${c});transition:all 0.3s;" />
+  <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central"
+    style="fill:#ffffff;font-size:12px;font-weight:700;font-family:Inter,sans-serif;pointer-events:none;">${label}</text>`;
+};
+
+// Edge default style = faded. Returns a <line> with data-state for JS to update.
+const EDGE_FADED   = 'stroke:rgba(255,255,255,0.12);stroke-width:1.5px;transition:stroke 0.4s,stroke-width 0.4s,filter 0.4s;';
+const EDGE_ACTIVE  = 'stroke:rgba(255,255,255,0.7);stroke-width:2.5px;transition:stroke 0.4s,stroke-width 0.4s,filter 0.4s;';
+const EDGE_GREEN   = 'stroke:#22c55e;stroke-width:3px;filter:drop-shadow(0 0 6px #22c55e);transition:stroke 0.4s,stroke-width 0.4s,filter 0.4s;';
+const EDGE_RED     = 'stroke:#ef4444;stroke-width:3px;filter:drop-shadow(0 0 6px #ef4444);transition:stroke 0.4s,stroke-width 0.4s,filter 0.4s;';
+const EDGE_BLUE    = 'stroke:#3b82f6;stroke-width:3px;filter:drop-shadow(0 0 6px #3b82f6);transition:stroke 0.4s,stroke-width 0.4s,filter 0.4s;';
+
+const createEdge = (x1, y1, x2, y2, id = '', state = 'faded') => {
+  const s = state === 'active' ? EDGE_ACTIVE : EDGE_FADED;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" id="${id}" data-state="${state}" style="${s}" />`;
+};
+
+const wt = (x, y, val) =>
+  `<text x="${x}" y="${y}" style="fill:#888;font-size:11px;font-family:Inter,sans-serif;font-weight:600;">${val}</text>`;
+
+// Edge style helpers used by animation functions
+function setEdge(id, styleStr) {
+  const el = document.getElementById(id);
+  if (el) el.setAttribute('style', styleStr);
+}
+function fadeEdge(id)      { setEdge(id, EDGE_FADED);  }
+function activateEdge(id)  { setEdge(id, EDGE_ACTIVE); }
+function greenEdge(id)     { setEdge(id, EDGE_GREEN);  }
+function redEdge(id)       { setEdge(id, EDGE_RED);    }
+function blueEdge(id)      { setEdge(id, EDGE_BLUE);   }
+
+// ─── Section 1: Tree Visualization ────────────────────────────────────────────
+function initTreeViz() {
+  const container = document.getElementById('viz-tree');
+  container.innerHTML = `
+  <svg width="100%" height="100%" viewBox="10 25 380 250">
+    ${createEdge(200, 55, 100, 150, 'te1')}
+    ${createEdge(200, 55, 300, 150, 'te2')}
+    ${createEdge(100, 150, 50, 250, 'te3')}
+    ${createEdge(100, 150, 150, 250, 'te4')}
+    ${createNode(200, 55,  'A', 'glow-green')}
+    ${createNode(100, 150, 'B', 'glow-blue')}
+    ${createNode(300, 150, 'C', 'glow-pink')}
+    ${createNode(50,  250, 'D', 'glow-yellow')}
+    ${createNode(150, 250, 'E', 'glow-orange')}
+  </svg>`;
+  setTimeout(() => activateEdge('te1'), 500);
+  setTimeout(() => activateEdge('te2'), 1000);
+  setTimeout(() => activateEdge('te3'), 1500);
+  setTimeout(() => activateEdge('te4'), 2000);
+}
+
+// ─── Section 3: Spanning Tree ─────────────────────────────────────────────────
+function initSpanningTreeViz() {
+  const container = document.getElementById('viz-spanning');
+  container.innerHTML += `
+  <svg width="100%" height="100%" viewBox="50 60 320 230">
+    ${createEdge(100, 100, 300, 100, 'se1', 'active')}
+    ${createEdge(300, 100, 300, 250, 'se2', 'active')}
+    ${createEdge(300, 250, 100, 250, 'se3', 'active')}
+    ${createEdge(100, 250, 100, 100, 'cycle-edge1', 'active')}
+    ${createEdge(100, 100, 300, 250, 'cycle-edge2', 'active')}
+    ${createEdge(100, 250, 300, 100, 'cycle-edge3', 'active')}
+    ${createNode(100, 100, '1', 'glow-blue')}
+    ${createNode(300, 100, '2', 'glow-blue')}
+    ${createNode(300, 250, '3', 'glow-blue')}
+    ${createNode(100, 250, '4', 'glow-blue')}
+  </svg>`;
+}
+
+window.triggerSpanningTree = () => {
+  ['cycle-edge1','cycle-edge2','cycle-edge3'].forEach(id => fadeEdge(id));
+};
+
+// ─── Section 4: MST Visualization ─────────────────────────────────────────────
+function initMSTViz() {
+  const container = document.getElementById('viz-mst');
+  container.innerHTML += `
+  <svg width="100%" height="100%" viewBox="40 25 300 250">
+    ${createEdge(80, 150, 200, 55,  'mst-e1')} ${wt(118, 88,  '4')}
+    ${createEdge(200, 55,  320, 150, 'mst-e2')} ${wt(258, 88,  '8')}
+    ${createEdge(80, 150, 200, 255, 'mst-e3')} ${wt(112, 215, '2')}
+    ${createEdge(200, 255, 320, 150, 'mst-e4')} ${wt(262, 215, '6')}
+    ${createEdge(200, 55,  200, 255, 'mst-e5')} ${wt(210, 158, '1')}
+    ${createNode(80,  150, 'A', 'glow-orange')}
+    ${createNode(200, 55,  'B', 'glow-pink')}
+    ${createNode(320, 150, 'C', 'glow-yellow')}
+    ${createNode(200, 255, 'D', 'glow-blue')}
+  </svg>`;
+}
+
+window.triggerMST = () => {
+  ['mst-e1','mst-e2','mst-e3','mst-e4','mst-e5'].forEach(id => activateEdge(id));
+  setTimeout(() => {
+    greenEdge('mst-e5');
+    setTimeout(() => {
+      greenEdge('mst-e3');
+      setTimeout(() => {
+        greenEdge('mst-e4');
+        fadeEdge('mst-e1');
+        fadeEdge('mst-e2');
+      }, 800);
+    }, 800);
+  }, 1000);
+};
+
+// ─── Section 6: Campus Network Kruskal ────────────────────────────────────────
+function initCampusNetwork() {
+  const container = document.getElementById('viz-campus');
+  container.innerHTML = `
+  <svg width="100%" height="100%" viewBox="60 60 520 300">
+    ${createEdge(100, 200, 300, 200, 'k-ao-g')}  ${wt(195, 192, '12')}
+    ${createEdge(100, 200, 280, 280, 'k-it-g')}  ${wt(175, 252, '14')}
+    ${createEdge(100, 200, 500, 100, 'k-c-g')}   ${wt(295, 138, '25')}
+    ${createEdge(300, 200, 280, 280, 'k-it-ao')} ${wt(268, 238, '2')}
+    ${createEdge(280, 280, 400, 300, 'k-ac-it')} ${wt(336, 310, '5')}
+    ${createEdge(400, 300, 450, 250, 'k-h-ac')}  ${wt(412, 264, '4')}
+    ${createEdge(400, 300, 550, 300, 'k-l-ac')}  ${wt(472, 318, '5')}
+    ${createEdge(450, 250, 550, 300, 'k-l-h')}   ${wt(506, 258, '3')}
+    ${createEdge(450, 250, 500, 100, 'k-c-h')}   ${wt(486, 178, '8')}
+    ${createEdge(550, 300, 500, 100, 'k-c-l')}   ${wt(536, 198, '6')}
+    ${createEdge(300, 200, 450, 250, 'k-h-ao')}  ${wt(366, 212, '8')}
+    ${createEdge(300, 200, 500, 100, 'k-c-ao')}  ${wt(396, 138, '18')}
+    ${createNode(100, 200, 'G',  'glow-cyan')}
+    ${createNode(300, 200, 'AO', 'glow-blue')}
+    ${createNode(280, 280, 'IT', 'glow-green')}
+    ${createNode(400, 300, 'AC', 'glow-pink')}
+    ${createNode(450, 250, 'H',  'glow-orange')}
+    ${createNode(550, 300, 'L',  'glow-yellow')}
+    ${createNode(500, 100, 'C',  'glow-red')}
+  </svg>`;
+}
+
+window.runCampusKruskal = () => {
+  document.getElementById('kruskal-distance').innerText = '0';
+  // reset all edges to faded
+  ['k-ao-g','k-it-g','k-c-g','k-it-ao','k-ac-it','k-h-ac','k-l-ac','k-l-h','k-c-h','k-c-l','k-h-ao','k-c-ao']
+    .forEach(id => fadeEdge(id));
+
+  const steps = [
+    { e: 'k-it-ao', w: 2,  accept: true  },
+    { e: 'k-l-h',   w: 3,  accept: true  },
+    { e: 'k-h-ac',  w: 4,  accept: true  },
+    { e: 'k-ac-it', w: 5,  accept: true  },
+    { e: 'k-c-l',   w: 6,  accept: true  },
+    { e: 'k-h-ao',  w: 8,  accept: false },
+    { e: 'k-ao-g',  w: 12, accept: true  },
+  ];
+
+  let delay = 500, dist = 0;
+  steps.forEach((step, i) => {
+    setTimeout(() => {
+      if (step.accept) {
+        greenEdge(step.e);
+        dist += step.w;
+      } else {
+        redEdge(step.e);
+        setTimeout(() => fadeEdge(step.e), 800);
+      }
+      if (i === steps.length - 1) dist = 40;
+      document.getElementById('kruskal-distance').innerText = dist;
+    }, delay);
+    delay += 1200;
+  });
+};
+
+// ─── Section 8: Treasure Hunt Dijkstra ────────────────────────────────────────
+const TH_EDGES = ['th-mt-rf','th-cc-rf','th-cf-rf','th-m-cc','th-ss-cc','th-do-cc',
+  'th-bc-mt','th-l-bc','th-cf-bc','th-ss-bc','th-cf-ss','th-m-ss','th-m-cf','th-l-cf','th-l-m'];
+
+function initTreasureHunt() {
+  const container = document.getElementById('viz-treasure-hunt');
+  container.innerHTML = `
+  <svg width="100%" height="100%" viewBox="0 0 600 420">
+    ${createEdge(50, 190, 200, 140, 'th-mt-rf')}  ${wt(118, 153, '12')}
+    ${createEdge(50, 190, 200, 295, 'th-cc-rf')}  ${wt(112, 256, '12')}
+    ${createEdge(50, 190, 450, 245, 'th-cf-rf')}  ${wt(238, 205, '12')}
+    ${createEdge(200, 295, 500, 345,'th-m-cc')}   ${wt(344, 308, '10')}
+    ${createEdge(200, 295, 350, 345,'th-ss-cc')}  ${wt(268, 332, '8')}
+    ${createEdge(200, 295, 200, 385,'th-do-cc')}  ${wt(182, 348, '2')}
+    ${createEdge(200, 140, 400, 140,'th-bc-mt')}  ${wt(296, 130, '3')}
+    ${createEdge(400, 140, 550, 190,'th-l-bc')}   ${wt(472, 152, '8')}
+    ${createEdge(400, 140, 450, 245,'th-cf-bc')}  ${wt(428, 185, '4')}
+    ${createEdge(400, 140, 350, 345,'th-ss-bc')}  ${wt(378, 238, '7')}
+    ${createEdge(350, 345, 450, 245,'th-cf-ss')}  ${wt(385, 300, '4')}
+    ${createEdge(350, 345, 500, 345,'th-m-ss')}   ${wt(420, 336, '3')}
+    ${createEdge(450, 245, 500, 345,'th-m-cf')}   ${wt(478, 288, '2')}
+    ${createEdge(450, 245, 550, 190,'th-l-cf')}   ${wt(496, 208, '10')}
+    ${createEdge(500, 345, 550, 190,'th-l-m')}    ${wt(530, 270, '7')}
+    ${createNode(50,  190, 'RF',  'glow-cyan')}
+    ${createNode(200, 140, 'MT',  'glow-green')}
+    ${createNode(400, 140, 'BC',  'glow-yellow')}
+    ${createNode(450, 245, 'CF',  'glow-red')}
+    ${createNode(350, 345, 'SS',  'glow-orange')}
+    ${createNode(200, 295, 'CCD', 'glow-pink')}
+    ${createNode(200, 385, 'DO',  'glow-purple')}
+    ${createNode(500, 345, 'M',   'glow-blue')}
+    ${createNode(550, 190, 'L',   'glow-yellow')}
+  </svg>`;
+}
+
+let currentPath = 'anshika';
+
+window.playPath = (person, event) => {
+  currentPath = person;
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  if (event && event.currentTarget) event.currentTarget.classList.add('active');
+  TH_EDGES.forEach(id => fadeEdge(id));
+};
+
+window.runDijkstra = () => {
+  TH_EDGES.forEach(id => fadeEdge(id));
+
+  let path, styleFn;
+  if (currentPath === 'anshika') {
+    // RF→CF(12)→M(2)→L(7) = 21
+    path = ['th-cf-rf','th-m-cf','th-l-m'];
+    styleFn = blueEdge;
+  } else if (currentPath === 'bhumika') {
+    // BC→L directly = 8
+    path = ['th-l-bc'];
+    styleFn = redEdge;
+  } else {
+    // DO→CCD(2)→M(10)→L(7) = 19
+    path = ['th-do-cc','th-m-cc','th-l-m'];
+    styleFn = greenEdge;
+  }
+
+  let delay = 500;
+  path.forEach(id => {
+    setTimeout(() => styleFn(id), delay);
+    delay += 700;
+  });
+};
+
+// ─── Scroll Spy ───────────────────────────────────────────────────────────────
+const sections  = document.querySelectorAll('.section');
+const navLinks  = document.querySelectorAll('.nav-links li a');
+
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(section => {
+    if (scrollY >= section.offsetTop - section.clientHeight / 3)
+      current = section.getAttribute('id');
+  });
+  navLinks.forEach(link => {
+    link.classList.remove('active');
+    if (link.getAttribute('href').includes(current)) link.classList.add('active');
+  });
+});
+
+// Smooth scroll for nav links
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', function(e) {
+    e.preventDefault();
+    document.querySelector(this.getAttribute('href')).scrollIntoView({ behavior: 'smooth' });
+  });
+});
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  initTreeViz();
+  initSpanningTreeViz();
+  initMSTViz();
+  initCampusNetwork();
+  initTreasureHunt();
+});
+</script>
+</body>
+</html>
